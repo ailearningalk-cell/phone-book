@@ -31,16 +31,17 @@ const office=r=>r.office?r.office+'-এর দপ্তর':'';
 const role=(r,n)=>(n&&r.extra?'অতিঃ দায়িত্ব: ':'')+r.post;
 function card(p){
   const tel=String(p.phone||'').replace(/[^\d+]/g,''),mob=/^01\d{9}$/.test(tel);
+  const dial=mob?'+88'+tel:tel;
   const link=(href,i,label,color,more='')=>`<a href="${href}" style="color:${color}"${more}>${I[i]}${label}</a>`;
   return `<article><div class="top"><img src="${p.sex==='F'?'female':'male'}.png" alt="">
-  <section><h2>${esc(p.name)}</h2><small>আইডি: ${esc(p.id)}</small></section>
-  <div class="bg">${esc(p.blood)}<br><button class="star" data-fav="${esc(p.id)}">${fav.has(p.id)?'★':'☆'}</button>
-  <button class="cardcopy" data-card="${esc(p.id)}">কার্ড কপি</button></div></div>
-  ${p.rows.map((r,n)=>`<div class="${n&&r.extra?'role extra':'role'}"><div class="post">${esc(role(r,n))}</div><div class="off">${esc(office(r))}</div></div>`).join('')}
-  ${tel?`<div class="num">${tel}<button data-copy="${tel}">কপি</button></div>`:''}<div class="mail">${esc(p.email)}</div>
-  <div class="act">${tel?link('tel:'+tel,'call','কল','#1976d2'):''}
-  ${mob?link('sms:'+tel,'sms','SMS','#c77700')+link('https://wa.me/88'+tel,'wa','WhatsApp','#1a9e4b',' target="_blank" rel="noopener"'):''}
-  ${p.email?link('mailto:'+esc(p.email),'mail','ইমেইল','#d32f2f'):''}</div></article>`;
+  <section><h2>${esc(p.name)}</h2><div class="en">${esc(p.nameEn)}</div><small>আইডি: ${esc(p.id)}</small></section>
+  <div class="bg">${esc(p.blood)}<br><button class="star" data-fav="${esc(p.id)}">${fav.has(p.id)?'★':'☆'}</button></div></div>
+  <div class="sec">${p.rows.map((r,n)=>`<div class="${n&&r.extra?'role extra':'role'}"><div class="post">${esc(role(r,n))}</div><div class="off">${esc(office(r))}</div></div>`).join('')}</div>
+  <div class="sec"><div class="num">${tel}${tel?`<button data-copy="${tel}">কপি</button>`:''}<button class="cardcopy" data-card="${esc(p.id)}">কার্ড কপি</button></div>
+  <div class="mail">${esc(p.email)}</div></div>
+  <div class="act">${tel?link('tel:'+dial,'call','CALL','#1976d2'):''}
+  ${mob?link('sms:'+dial,'sms','SMS','#c77700')+link('https://wa.me/88'+tel,'wa','WhatsApp','#1a9e4b',' target="_blank" rel="noopener"'):''}
+  ${p.email?link('mailto:'+esc(p.email),'mail','EMAIL','#d32f2f'):''}</div></article>`;
 }
 function copy(text,btn){
   const done=()=>{const old=btn.textContent;btn.textContent='কপি হয়েছে';setTimeout(()=>btn.textContent=old,1500)};
@@ -100,3 +101,15 @@ navigator.storage?.persist?.();
 const k=new URLSearchParams(location.hash.slice(1)).get('k');
 if(k)localStorage.setItem('code',k);
 load().then(()=>{$('login').hidden=!!localStorage.getItem('code');draw();sync()});
+let ask=null;
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!installed&&/iphone|ipad|ipod/i.test(navigator.userAgent)){
+  $('install').hidden=false;$('ibtn').hidden=true;
+  $('itext').textContent='ইনস্টল করতে: Safari-তে Share → Add to Home Screen';
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();ask=e;
+  $('install').hidden=false;$('itext').textContent='অ্যাপটি ফোনে ইনস্টল করুন';
+});
+$('ibtn').onclick=()=>{ask?.prompt();$('install').hidden=true};
+$('iclose').onclick=()=>$('install').hidden=true;
