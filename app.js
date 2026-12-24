@@ -57,15 +57,11 @@ function draw(){
 
 // ব্যাকগ্রাউন্ডে নীরবে আপডেট
 async function sync(){
-  const code=localStorage.getItem('code');
-  if(!code||busy||!navigator.onLine)return;
+  if(busy||!navigator.onLine)return;
   busy=true;
   try{
-    const res=await (await fetch(API,{method:'POST',body:JSON.stringify({code})})).json();
-    if(res.error==='unauthorized'){
-      localStorage.removeItem('code');await store('readwrite',s=>s.clear());
-      people=[];$('login').hidden=false;draw();
-    }else if(res.rows){
+    const res=await (await fetch(API,{method:'POST'})).json();
+    if(res.rows){
       await store('readwrite',s=>s.put({rows:res.rows},'data'));
       await load();draw();
     }
@@ -100,7 +96,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.();
 const k=new URLSearchParams(location.hash.slice(1)).get('k');
 if(k)localStorage.setItem('code',k);
-load().then(()=>{$('login').hidden=!!localStorage.getItem('code');draw();sync()});
+load().then(()=>{draw();sync()});
 let ask=null;
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(!installed&&/iphone|ipad|ipod/i.test(navigator.userAgent)){
