@@ -32,6 +32,10 @@ const role=(r,n)=>(n&&r.extra?'অতিঃ দায়িত্ব: ':'')+r.po
 function card(p){
   const tel=String(p.phone||'').replace(/[^\d+]/g,''),mob=/^01\d{9}$/.test(tel);
   const dial=mob?'+88'+tel:tel;
+    const android=/android/i.test(navigator.userAgent);
+  const open=(scheme,action)=>android
+    ?`intent:${dial}#Intent;scheme=${scheme};action=android.intent.action.${action};end`
+    :`${scheme}:${dial}`;
   const link=(href,i,label,color,more='')=>`<a href="${href}" style="color:${color}"${more}>${I[i]}${label}</a>`;
   return `<article><div class="top"><img src="${p.sex==='F'?'female':'male'}.png" alt="">
   <section><h2>${esc(p.name)}</h2><div class="en">${esc(p.nameEn)}</div><small>আইডি: ${esc(p.id)}</small></section>
