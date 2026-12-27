@@ -1,4 +1,4 @@
-const API='https://script.google.com/macros/s/AKfycbwZ0XHhUnzrCqDDS7AzLRBu5vgcNcKCcVndpAhJo0Egu3_N2hh-KQ-36SuXKhhrPIJblQ/exec';
+const API='PASTE_YOUR_APPS_SCRIPT_URL_HERE';
 const CATS={'সবাই':'','★ প্রিয়':'*','আইসিটি':'ICT','এইচআর':'HR','অর্থ':'Finance','প্রকৌশল':'Engineer','অন্যান্য':'Others'};
 const $=i=>document.getElementById(i);
 let people=[],cat='সবাই',limit=50,busy=false;
