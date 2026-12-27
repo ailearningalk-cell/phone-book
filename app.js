@@ -31,16 +31,15 @@ const office=r=>r.office?r.office+'-এর দপ্তর':'';
 const role=(r,n)=>(n&&r.extra?'অতিঃ দায়িত্ব: ':'')+r.post;
 function card(p){
   const tel=String(p.phone||'').replace(/[^\d+]/g,''),mob=/^01\d{9}$/.test(tel);
-  const dial=mob?'+88'+tel:tel;
   const link=(href,i,label,color,more='')=>`<a href="${href}" style="color:${color}"${more}>${I[i]}${label}</a>`;
   return `<article><div class="top"><img src="${p.sex==='F'?'female':'male'}.png" alt="">
   <section><h2>${esc(p.name)}</h2><div class="en">${esc(p.nameEn)}</div><small>আইডি: ${esc(p.id)}</small></section>
   <div class="bg">${esc(p.blood)}<br><button class="star" data-fav="${esc(p.id)}">${fav.has(p.id)?'★':'☆'}</button></div></div>
-  <div class="sec">${p.rows.map((r,n)=>`<div class="${n&&r.extra?'role extra':'role'}"><div class="post">${esc(role(r,n))}</div><div class="off">${esc(office(r))}</div></div>`).join('')}</div>
-  <div class="sec"><div class="num">${tel}${tel?`<button data-copy="${tel}">কপি</button>`:''}<button class="cardcopy" data-card="${esc(p.id)}">কার্ড কপি</button></div>
-  <div class="mail">${esc(p.email)}</div></div>
-  <div class="act">${tel?link('tel:'+dial,'call','CALL','#1976d2'):''}
-  ${mob?link('sms:'+dial,'sms','SMS','#c77700')+link('https://wa.me/88'+tel,'wa','WhatsApp','#1a9e4b',' target="_blank" rel="noopener"'):''}
+  <div class="sec">
+  ${p.rows.map((r,n)=>`<div class="${n&&r.extra?'role extra':'role'}"><div class="post">${esc(role(r,n))}</div><div class="off">${esc(office(r))}</div></div>`).join('')}</div>
+  <div class="sec"><div class="num">${tel}${tel?`<button data-copy="${tel}">কপি</button>`:''}<button class="cardcopy" data-card="${esc(p.id)}">কার্ড কপি</button></div><div class="mail">${esc(p.email)}</div></div>
+  <div class="act">${tel?link('tel:'+tel,'call','CALL','#1976d2'):''}
+  ${mob?link('sms:'+tel,'sms','SMS','#c77700')+link('https://wa.me/88'+tel,'wa','WhatsApp','#1a9e4b',' target="_blank" rel="noopener"'):''}
   ${p.email?link('mailto:'+esc(p.email),'mail','EMAIL','#d32f2f'):''}</div></article>`;
 }
 function copy(text,btn){
@@ -52,25 +51,22 @@ function draw(){
   $('nav').innerHTML=Object.keys(CATS).map(n=>`<button aria-pressed="${n===cat}">${n}</button>`).join('');
   const q=norm($('q').value.trim()),c=CATS[cat];
   const found=people.filter(p=>(!c||(c==='*'?fav.has(p.id):p.rows.some(r=>r.cat===c)))&&p.text.includes(q));
-  $('list').innerHTML=found.slice(0,limit).map(card).join('')+(found.length>limit?'<p class="note"><button id="more">আরও দেখুন</button></p>':'')||'<p class="note">কিছু পাওয়া যায়নি</p>';
+  $('list').innerHTML=found.slice(0,limit).map(card).join('')+(found.length>limit?'<p class="note"><button id="more">আরও দেখুন</button></p>':'')||`<p class="note">${people.length?'কিছু পাওয়া যায়নি':problem?'ডাটা আসছে না: '+esc(problem):'ডাটা আনা হচ্ছে…'}</p>`;
 }
 
 // ব্যাকগ্রাউন্ডে নীরবে আপডেট
+let problem='';
 async function sync(){
-  const code=localStorage.getItem('code');
-  if(!code||busy||!navigator.onLine)return;
+  if(busy||!navigator.onLine)return;
   busy=true;
   try{
-    const res=await (await fetch(API,{method:'POST',body:JSON.stringify({code})})).json();
-    if(res.error==='unauthorized'){
-      localStorage.removeItem('code');await store('readwrite',s=>s.clear());
-      people=[];$('login').hidden=false;draw();
-    }else if(res.rows){
-      await store('readwrite',s=>s.put({rows:res.rows},'data'));
-      await load();draw();
-    }
-  }catch(e){console.warn('sync failed',e)}
-  busy=false;
+    if(!API.startsWith('https://'))throw new Error('app.js-এর প্রথম লাইনে URL বসানো হয়নি');
+    const res=await (await fetch(API,{cache:'no-store'})).json();
+    if(!res.rows||!res.rows.length)throw new Error(res.error||'শিট থেকে কোনো সারি আসেনি');
+    await store('readwrite',s=>s.put({rows:res.rows},'data'));
+    problem='';await load();
+  }catch(e){problem=e.message}
+  busy=false;draw();
 }
 async function load(){
   const d=await store('readonly',s=>s.get('data'));
@@ -86,7 +82,7 @@ $('list').onclick=e=>{
   if(b.dataset.copy)copy(b.dataset.copy,b);
   if(b.dataset.card){
     const p=people.find(x=>x.id===b.dataset.card),tel=p.phone||'';
-    copy([p.name,...p.rows.map((r,n)=>role(r,n)+'\n'+office(r)),(tel.startsWith('01')?'মোবাইল: ':'ফোন: ')+tel,'ইমেইল: '+p.email].join('\n'),b);
+    copy([p.name,p.nameEn,...p.rows.map((r,n)=>role(r,n)+'\n'+office(r)),(tel.startsWith('01')?'মোবাইল: ':'ফোন: ')+tel,'ইমেইল: '+p.email].join('\n'),b);
   }
   const id=b.dataset.fav;
   if(id){fav.has(id)?fav.delete(id):fav.add(id);localStorage.setItem('fav',JSON.stringify([...fav]));draw()}
@@ -97,9 +93,9 @@ setInterval(sync,10*60*1000);
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.();
-const k=new URLSearchParams(location.hash.slice(1)).get('k');
-if(k)localStorage.setItem('code',k);
 load().then(()=>{draw();sync()});
+
+// ইনস্টল অপশন
 let ask=null;
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(!installed&&/iphone|ipad|ipod/i.test(navigator.userAgent)){
