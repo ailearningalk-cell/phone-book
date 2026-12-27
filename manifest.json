@@ -3,7 +3,7 @@
  "short_name": "ফোন বুক",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#06424f",
+ "background_color": "#eef3f4",
  "theme_color": "#06424f",
  "icons": [
   {
