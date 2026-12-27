@@ -101,3 +101,15 @@ navigator.storage?.persist?.();
 const k=new URLSearchParams(location.hash.slice(1)).get('k');
 if(k)localStorage.setItem('code',k);
 load().then(()=>{$('login').hidden=!!localStorage.getItem('code');draw();sync()});
+let ask=null;
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!installed&&/iphone|ipad|ipod/i.test(navigator.userAgent)){
+  $('install').hidden=false;$('ibtn').hidden=true;
+  $('itext').textContent='ইনস্টল করতে: Safari-তে Share → Add to Home Screen';
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();ask=e;
+  $('install').hidden=false;$('itext').textContent='অ্যাপটি ফোনে ইনস্টল করুন';
+});
+$('ibtn').onclick=()=>{ask?.prompt();$('install').hidden=true};
+$('iclose').onclick=()=>$('install').hidden=true;
