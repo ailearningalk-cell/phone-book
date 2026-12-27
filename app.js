@@ -37,7 +37,7 @@ function card(p){
   <div class="bg">${esc(p.blood)}<br><button class="star" data-fav="${esc(p.id)}">${fav.has(p.id)?'★':'☆'}</button></div></div>
   <div class="sec">
   ${p.rows.map((r,n)=>`<div class="${n&&r.extra?'role extra':'role'}"><div class="post">${esc(role(r,n))}</div><div class="off">${esc(office(r))}</div></div>`).join('')}</div>
-  <div class="sec"><div class="num">${tel}${tel?`<button data-copy="${tel}">কপি</button>`:''}<button class="cardcopy" data-card="${esc(p.id)}">কার্ড কপি</button></div><div class="mail">${esc(p.email)}</div></div>
+  <div class="sec"><div class="num">${tel}${tel?`<button data-copy="${tel}">কপি</button>`:''}<button data-save="${esc(p.id)}">সেভ</button><button class="cardcopy" data-card="${esc(p.id)}">কার্ড কপি</button></div><div class="mail">${esc(p.email)}</div></div>
   <div class="act">${tel?link('tel:'+tel,'call','CALL','#1976d2'):''}
   ${mob?link('sms:'+tel,'sms','SMS','#c77700')+link('https://wa.me/88'+tel,'wa','WhatsApp','#1a9e4b',' target="_blank" rel="noopener"'):''}
   ${p.email?link('mailto:'+esc(p.email),'mail','EMAIL','#d32f2f'):''}</div></article>`;
@@ -45,6 +45,21 @@ function card(p){
 function copy(text,btn){
   const done=()=>{const old=btn.textContent;btn.textContent='কপি হয়েছে';setTimeout(()=>btn.textContent=old,1500)};
   navigator.clipboard.writeText(text).then(done);
+}
+
+// ইংরেজি নামে contact ফাইল (vCard)
+function saveContact(p){
+  const v=t=>String(t||'').replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,' ');
+  const tel=String(p.phone||'').replace(/[^\d+]/g,''),name=(p.nameEn||p.name)+' (DPDC)';
+  const card=['BEGIN:VCARD','VERSION:3.0','N:;'+v(name)+';;;','FN:'+v(name),
+    'ORG:DPDC;'+v(p.officeEn),'TITLE:'+v(p.postEn),
+    tel&&'TEL;TYPE=CELL:'+(/^01\d{9}$/.test(tel)?'+88'+tel:tel),
+    p.email&&'EMAIL;TYPE=WORK:'+v(p.email),'END:VCARD'].filter(Boolean).join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([card],{type:'text/vcard;charset=utf-8'}));
+  a.download=name.replace(/[^\w ()-]/g,'')+'.vcf';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 
 function draw(){
@@ -79,6 +94,7 @@ $('list').onclick=e=>{
   const off=e.target.closest('.off');if(off)off.classList.toggle('full');
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='more'){limit+=50;draw()}
+  if(b.dataset.save)saveContact(people.find(x=>x.id===b.dataset.save));
   if(b.dataset.copy)copy(b.dataset.copy,b);
   if(b.dataset.card){
     const p=people.find(x=>x.id===b.dataset.card),tel=p.phone||'';
