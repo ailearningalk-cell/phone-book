@@ -91,7 +91,6 @@ $('list').onclick=e=>{
   const id=b.dataset.fav;
   if(id){fav.has(id)?fav.delete(id):fav.add(id);localStorage.setItem('fav',JSON.stringify([...fav]));draw()}
 };
-$('go').onclick=()=>{const v=$('code').value.trim();if(v){localStorage.setItem('code',v);$('login').hidden=true;sync()}};
 window.addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(sync,10*60*1000);
@@ -100,7 +99,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.();
 const k=new URLSearchParams(location.hash.slice(1)).get('k');
 if(k)localStorage.setItem('code',k);
-load().then(()=>{$('login').hidden=!!localStorage.getItem('code');draw();sync()});
+load().then(()=>{draw();sync()});
 let ask=null;
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(!installed&&/iphone|ipad|ipod/i.test(navigator.userAgent)){
